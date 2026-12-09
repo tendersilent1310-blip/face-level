@@ -1,0 +1,14 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f7f8f3"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png"><title>MyMeal · 식단 비서</title>
+<body style="background:#f7f8f3;color:#194c3b;font:16px system-ui"><p id="loading">MyMeal을 여는 중…</p>
+<script>
+async function openMeal(){
+ try{
+ const response=await fetch('version.json?t='+Date.now(),{cache:'no-store'});
+ if(!response.ok)throw Error();
+ const {build}=await response.json();
+ if(!/^[a-z0-9-]+$/.test(build))throw Error();
+ location.replace('app.html?v='+build);
+ }catch{document.querySelector('#loading').textContent='인터넷 연결을 확인하고 새로고침해 주세요.'}
+}
+openMeal();
+</script></body></html>
