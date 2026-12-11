@@ -68,6 +68,16 @@ function confirmFoods(m,items,d){const p=box(d+' · '+meals[m]);for(const item o
 function ask(text){
  let d=day();const dt=text.match(/^(오늘|어제|내일)\s*/);if(dt){const now=new Date();now.setDate(now.getDate()+({'오늘':0,'어제':-1,'내일':1}[dt[1]]));d=localDate(now);text=text.slice(dt[0].length)}
  const meal=text.match(/^(아침|점심|간식|저녁)(?:에|으로)?\s*/);let m=meal?meals.indexOf(meal[1]):-1;if(meal)text=text.slice(meal[0].length);
+ const question=text.replace(/\s+/g,'');
+ const planned=/^(?:(?:뭐|뭘|무엇을)먹(?:었어야|어야|기로)(?:했지|했어|하지|해|했더라|돼|되지|했나요|하나요)|(?:식단|메뉴|계획)(?:이|은|는|가)?(?:뭐야|뭐지|뭐였지|뭔가요|알려줘|보여줘)?)$/.test(question), logged=/^(?:(?:내가)?(?:뭐|뭘|무엇을)먹(?:었지|었어|었더라|었나요|었는지알려줘)|(?:섭취)?기록(?:보여줘|알려줘)?)$/.test(question);
+ if((m>=0 || question.startsWith('뭐') || question.startsWith('뭘')) && (planned || logged)){
+  const lines=meals.flatMap((name,i)=>{
+   if(m>=0 && m!==i)return [];
+   const items=planned?plans(i,d).map(line=>{const [food,g]=line.split('|');return food+' '+Number(g)+'g'}):records(i,d).map(row=>row.name+' '+fmt(row.g)+'g');
+   return name+' · '+(items.join(', ')||(planned?'계획된 음식이 없어요.':'기록된 음식이 없어요.'));
+  });
+  return say(d+(planned?' 식단 계획':' 실제 섭취 기록')+'\n'+lines.join('\n'))
+ }
  if(/일주일|최근 7일|주간/.test(text)){const lines=[];for(let offset=6;offset>=0;offset--){const t=new Date(d+'T12:00:00');t.setDate(t.getDate()-offset);const when=localDate(t),rows=meals.flatMap((_,j)=>records(j,when));lines.push(when+' · '+(rows.length?fmt(totals(rows)[0])+' kcal':'기록 없음'))}return say(lines.join('\n'))}
  if(/\d/.test(text)){
   const estimate=/칼로리|영양|열량|단백질|탄수화물|지방|kcal/i.test(text);
@@ -102,7 +112,7 @@ function settings(){
  btn(b,'백업 복원',()=>f.click());f.onchange=async()=>{try{const file=f.files[0];if(!file)return;if(file.size>10000000)throw Error();const data=validateBackup(JSON.parse(await file.text()));if(confirm('이 브라우저의 기록과 목표를 백업 내용으로 교체할까요?')){localStorage.setItem(storageKey,JSON.stringify(data));db=data;render();alert('복원했어요.')}}catch{alert('백업 형식을 확인해 주세요.')}finally{f.value=''}};
  el('small','웹 버전 '+BUILD,main)
 }
-const BUILD='20261208-1';render();
+const BUILD='20261211-1';render();
 async function checkUpdate(){
  if(document.hidden||modal.open||document.activeElement?.matches('input')||tab==='설정')return;
  try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const {build}=await r.json();if(build!==BUILD&&/^[a-z0-9-]+$/.test(build))location.replace('app.html?v='+encodeURIComponent(build))}catch{}
